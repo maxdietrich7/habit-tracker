@@ -104,7 +104,7 @@ function renderShop(){
  let sums=new Map(),used=0;
  for(let n=0;n<7;n++){let x=new Date(d);x.setDate(d.getDate()+n);let key=x.toLocaleDateString('en-CA');let dayPlan=state.days[key];if(!dayPlan)continue;
   (dayPlan.meals||[]).forEach(m=>{let r=state.recipes.find(z=>z.id===m.recipeId);if(!r)return;let mult=(+m.max||0)+(+m.j||0);if(mult<=0)return;used++;
-   (r.ingredients||[]).forEach(i=>{let nm=(i.name||'').trim();if(!nm)return;let k=nm.toLowerCase();let old=sums.get(k)||{name:nm,grams:0};old.grams+=(+i.grams||0)*mult;sums.set(k,old)});
+   (r.ingredients||[]).forEach(i=>{let nm=(i.name||'').trim();if(!nm)return;let k=nm.toLowerCase();let old=sums.get(k)||{name:nm,grams:0};old.grams+=(+i.grams||0)*mult/Math.max(1,+r.servings||1);sums.set(k,old)});
   });
  }
  let items=[...sums.values()].sort((a,b)=>a.name.localeCompare(b.name,'de'));
@@ -142,6 +142,31 @@ $('saveRecipe').onclick=()=>{
 };
 const originalAddMeal=addMeal;
 addMeal=function(slot){originalAddMeal(slot);};
+
+
+const oldRenderPlan=renderPlan;
+renderPlan=function(){
+ oldRenderPlan();
+ document.querySelectorAll('#mealSlots .meal').forEach((box,idx)=>{
+  if(box.querySelector('[data-carry]'))return;
+  let b=document.createElement('button');b.className='ghost';b.textContent='Für nächste Tage übernehmen';b.dataset.carry='1';
+  b.onclick=()=>{let m=day().meals[idx];if(!m||!m.recipeId){alert('Bitte zuerst ein Rezept auswählen.');return}
+   let count=prompt('Wie viele weitere Tage übernehmen? (1–6)','2');count=Math.max(1,Math.min(6,parseInt(count)||1));
+   for(let j=1;j<=count;j++){let dt=new Date(date+'T12:00:00');dt.setDate(dt.getDate()+j);let key=dt.toLocaleDateString('en-CA');state.days[key]=state.days[key]||{meals:[]};state.days[key].meals.push({...m,slot:m.slot+' (Meal Prep)'});}
+   save();alert('Mahlzeit für '+count+' weitere Tage eingeplant.');
+  };box.append(b);
+ });
+};
+const baseUpdateTotals=updateTotals;
+updateTotals=function(){
+ let a=totals('max'),b=totals('j'),ga={...state.goals.max},gb=state.goals.j;
+ let dow=new Date(date+'T12:00:00').getDay();if(dow===0||dow===6)ga.k=2150;
+ $('maxKcal').textContent=fmt(a.k)+' / '+ga.k;$('jKcal').textContent=fmt(b.k)+' / '+gb.k;
+ $('maxRemain').textContent=(ga.k-a.k>=0?'Noch ':'Über Ziel: ')+fmt(Math.abs(ga.k-a.k))+' kcal';
+ $('jRemain').textContent=(gb.k-b.k>=0?'Noch ':'Über Ziel: ')+fmt(Math.abs(gb.k-b.k))+' kcal';
+ $('maxP').textContent=fmt(a.p)+' / '+ga.p+' g';$('maxF').textContent=fmt(a.f)+' / '+ga.f+' g';
+ $('jP').textContent=fmt(b.p)+' / '+gb.p+' g';$('jF').textContent=fmt(b.f)+' / '+gb.f+' g';
+};
 
 start();
 </script></body></html>
