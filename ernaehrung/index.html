@@ -118,8 +118,18 @@ function safetyWarnings(r){
  if(/aubergine|melanzani/.test(words))flags.push('Aubergine erkannt');
  return flags;
 }
-function importRecipeText(raw){
+async function importRecipeText(raw){
  let text=raw.trim(); if(!text)return;
+ if(/^https?:\/\//i.test(text)){
+  try{
+   let response=await fetch(text);if(!response.ok)throw new Error('HTTP '+response.status);
+   let page=await response.text(),doc=new DOMParser().parseFromString(page,'text/html');
+   let json=[...doc.querySelectorAll('script[type="application/ld+json"]')].map(x=>{try{return JSON.parse(x.textContent)}catch{return null}}).flat().filter(Boolean);
+   let nodes=json.flatMap(x=>x['@graph']||[x]).find(x=>x['@type']==='Recipe'||(Array.isArray(x['@type'])&&x['@type'].includes('Recipe')));
+   if(nodes&&Array.isArray(nodes.recipeIngredient))text=nodes.recipeIngredient.join('\n');
+   else {let ing=doc.querySelector('[itemprop="recipeIngredient"]');if(ing)text=[...doc.querySelectorAll('[itemprop="recipeIngredient"]')].map(x=>x.textContent.trim()).join('\n');else throw new Error('Keine strukturierten Zutaten gefunden');}
+  }catch(e){alert('Website konnte nicht automatisch gelesen werden (häufig durch Browser-Schutz/CORS). Kopiere bitte die Zutaten aus der Seite hier hinein.');return;}
+ }
  let lines=text.split(/\n|•|;/).map(x=>x.trim()).filter(Boolean);
  let parsed=[];
  for(let line of lines){
@@ -137,7 +147,7 @@ const originalSaveRecipe=$('saveRecipe').onclick;
 $('saveRecipe').onclick=()=>{
  let ingredients=getIngredients(),r={ingredients};
  let warnings=safetyWarnings(r);
- if(warnings.length&&!confirm('Achtung: '+warnings.join(', ')+'. Das Rezept widerspricht euren Ernährungsregeln. Trotzdem speichern?'))return;
+ if(warnings.length){alert('Rezept nicht gespeichert: '+warnings.join(', ')+'. Bitte die Zutaten ersetzen.');return;}
  originalSaveRecipe();
 };
 const originalAddMeal=addMeal;
