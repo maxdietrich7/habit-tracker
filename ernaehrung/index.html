@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f4"><title>Ernährungsplaner</title>
+<style>
+:root{--bg:#f5f7f4;--ink:#20332a;--muted:#718078;--line:#e2e9e3;--green:#2e8057;--soft:#edf4ee;--amber:#fff4d8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}header,.wrap{max-width:900px;margin:auto}header{padding:18px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font-size:22px;margin:0}h2{font-size:19px;margin:0 0 12px}h3{font-size:15px;margin:0 0 8px}.sub,small{color:var(--muted);font-size:12px}
+.wrap{padding:8px 13px 90px}.tabs{display:flex;gap:4px;background:#e8eee9;border-radius:14px;padding:4px;margin:8px 0 14px;overflow:auto}
+.tabs button{flex:1;white-space:nowrap;border:0;background:none;border-radius:11px;padding:11px 9px;color:var(--muted);font-weight:750}.tabs button.active{background:white;color:var(--ink)}
+.card{background:white;border:1px solid var(--line);border-radius:18px;padding:15px;margin:12px 0;box-shadow:0 8px 26px #24382c09}
+.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr;gap:10px}.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.metric{background:#f7faf7;border-radius:12px;padding:11px}.metric b{display:block;font-size:21px}.metric span{font-size:11px;color:var(--muted)}
+button.primary,.primary{background:var(--green);color:white;border:0;border-radius:11px;padding:11px 14px;font-weight:750}
+button.secondary,.secondary{background:#e9efea;color:var(--ink);border:0;border-radius:11px;padding:10px 12px;font-weight:700}
+button.ghost{background:white;border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 11px}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:white;padding:10px;color:var(--ink);min-width:0}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:4px}.field{margin:9px 0}.recipe{border:1px solid var(--line);border-radius:13px;padding:12px;margin:9px 0}.recipe h3{margin:0 0 4px}.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{font-size:11px;background:var(--soft);border-radius:20px;padding:4px 8px}
+.meal{border-top:1px solid var(--line);padding:12px 0}.meal:first-of-type{border-top:0}.mealname{font-weight:800}.meal select{margin-top:7px}.macrobar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.notice{background:var(--amber);border-radius:11px;padding:10px;font-size:12px;color:#6b531b}.ok{background:var(--soft);border-radius:11px;padding:10px;font-size:12px}
+.hidden{display:none!important}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.listrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.listrow input[type=checkbox]{width:19px;height:19px;accent-color:var(--green)}
+footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:9px;background:#f5f7f4ed;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+@media(min-width:650px){.grid{grid-template-columns:1fr 1fr}.wrap{padding-left:18px;padding-right:18px}}
+</style></head>
+<body>
+<header><div><h1>Ernährungsplaner</h1><small>Gemeinsam planen · individuell portionieren</small></div><button class="ghost" id="backup">Backup</button></header>
+<main class="wrap">
+<nav class="tabs"><button class="active" data-tab="plan">Tagesplan</button><button data-tab="recipes">Rezepte</button><button data-tab="shop">Einkauf</button><button data-tab="settings">Ziele & Daten</button></nav>
+<section id="plan">
+<div class="card">
+<div class="row"><div><h2>Dein Tagesplan</h2><small>Wählt Mahlzeiten aus der gemeinsamen Rezeptbibliothek.</small></div><input id="date" type="date" style="max-width:155px"></div>
+<div class="two" style="margin-top:12px">
+<div class="metric"><span>Max · Kalorien</span><b id="maxKcal">0 / 2.000</b><span id="maxRemain">Noch 2.000 kcal</span></div>
+<div class="metric"><span>Jessi · Kalorien</span><b id="jKcal">0 / 1.600</b><span id="jRemain">Noch 1.600 kcal</span></div>
+</div>
+<div class="macrobar">
+<div class="metric"><span>Max Protein</span><b id="maxP">0 g</b></div><div class="metric"><span>Max Fett</span><b id="maxF">0 g</b></div><div class="metric"><span>Jessi Protein</span><b id="jP">0 g</b></div><div class="metric"><span>Jessi Fett</span><b id="jF">0 g</b></div>
+</div>
+<p class="notice" style="margin-top:10px">Startwerte sind vorläufig: Max 2.000 kcal / 135 g Protein / 65 g Fett; Jessi 1.600 kcal / 115 g Protein / 55 g Fett. Diese Ziele können unter „Ziele & Daten“ geändert werden.</p>
+<div id="mealSlots"></div>
+<div class="actions"><button class="secondary" id="clearDay">Tag leeren</button><button class="primary" id="addSnack">+ Snack hinzufügen</button></div>
+</div>
+</section>
+<section id="recipes" class="hidden">
+<div class="card"><div class="row"><div><h2>Rezeptbibliothek</h2><small id="recipeCount">0 Rezepte</small></div><button class="primary" id="newRecipe">+ Rezept anlegen</button></div>
+<div class="field"><input id="search" placeholder="Rezept oder Zutat suchen …"></div>
+<div class="two"><div class="field"><label>Kategorie</label><select id="filter"><option value="">Alle Kategorien</option><option>Frühstück</option><option>Mittagessen</option><option>Abendessen</option><option>Snack</option></select></div><div class="field"><label>Eigenschaft</label><select id="tagFilter"><option value="">Alle</option><option value="mealprep">Meal Prep</option><option value="quick">Schnell</option><option value="vegetarian">Vegetarisch</option></select></div></div>
+<div id="recipeList"></div></div>
+<div class="card hidden" id="editor"><h2 id="editorTitle">Rezept anlegen</h2>
+<div class="two"><div class="field"><label>Name</label><input id="rName" placeholder="z. B. Hähnchen-Reis-Bowl"></div><div class="field"><label>Kategorie</label><select id="rCategory"><option>Frühstück</option><option>Mittagessen</option><option>Abendessen</option><option>Snack</option></select></div></div>
+<div class="two"><div class="field"><label>Portionen im gesamten Rezept</label><input id="rServings" type="number" min="1" value="2"></div><div class="field"><label>Zubereitungszeit (Min.)</label><input id="rTime" type="number" min="0" value="25"></div></div>
+<div class="field"><label>Zutaten & Nährwerte – pro 100 g (kcal, Protein, Kohlenhydrate, Fett)</label><small>Jede Zutat separat erfassen. Werte möglichst von Verpackung oder einer verlässlichen Lebensmitteldatenbank übernehmen.</small></div>
+<div id="ingredients"></div><button class="secondary" id="addIngredient">+ Zutat hinzufügen</button>
+<div class="two"><div class="field"><label>Meal Prep</label><select id="rMealprep"><option value="no">Nein</option><option value="yes">Ja</option></select></div><div class="field"><label>Tags / Hinweise</label><input id="rTags" placeholder="schnell, vegetarisch …"></div></div>
+<div class="field"><label>Zubereitung / Notizen</label><textarea id="rNotes" rows="3"></textarea></div>
+<div id="recipeCalc" class="ok">Nährwerte erscheinen nach Eingabe der Zutaten.</div>
+<div class="actions"><button class="primary" id="saveRecipe">Rezept speichern</button><button class="secondary" id="cancelEdit">Abbrechen</button></div>
+</div>
+</section>
+<section id="shop" class="hidden"><div class="card"><h2>Einkaufsliste</h2><p class="sub">Die Liste wird aus den geplanten Mahlzeiten der gewählten Woche zusammengeführt.</p><div class="row"><button class="ghost" id="prevWeek">‹ Woche</button><b id="weekLabel"></b><button class="ghost" id="nextWeek">Woche ›</button></div><div id="shoppingList" style="margin-top:12px"></div><div class="actions"><button class="secondary" id="copyShop">Liste kopieren</button></div><p class="notice">Die automatische Zutatenaggregation wird in der nächsten Ausbaustufe ergänzt. Aktuell zeigt diese Ansicht den vorgesehenen Platz für die Wochenliste.</p></div></section>
+<section id="settings" class="hidden"><div class="card"><h2>Individuelle Tagesziele</h2><div class="two"><div><h3>Max</h3><div class="field"><label>Kalorien</label><input id="goalMaxK" type="number"></div><div class="field"><label>Protein (g)</label><input id="goalMaxP" type="number"></div><div class="field"><label>Fett (g)</label><input id="goalMaxF" type="number"></div></div><div><h3>Jessi</h3><div class="field"><label>Kalorien</label><input id="goalJK" type="number"></div><div class="field"><label>Protein (g)</label><input id="goalJP" type="number"></div><div class="field"><label>Fett (g)</label><input id="goalJF" type="number"></div></div></div><button class="primary" id="saveGoals">Ziele speichern</button></div>
+<div class="card"><h2>Daten sichern</h2><p class="sub">Dieser erste Prototyp speichert Daten lokal in diesem Browser. Noch keine Synchronisierung zwischen zwei Geräten.</p><div class="actions"><button class="secondary" id="export">Backup exportieren</button><label class="secondary" style="padding:10px 12px;border-radius:11px">Backup importieren<input id="import" type="file" accept="application/json" style="display:block;margin-top:6px"></label></div></div></section>
+</main><footer>Ernährungsplaner · Prototyp 0.1 · lokale Speicherung</footer>
+<script>
+const KEY='nutrition-planner-v1';
+const defaults={goals:{max:{k:2000,p:135,f:65},j:{k:1600,p:115,f:55}},recipes:[],days:{}};
+let state;try{state=JSON.parse(localStorage.getItem(KEY))||defaults}catch(e){state=defaults}
+state.goals=state.goals||defaults.goals;state.recipes=state.recipes||[];state.days=state.days||{};
+const $=id=>document.getElementById(id);
+let date=new Date().toLocaleDateString('en-CA'),editId=null,weekOffset=0;
+function save(){localStorage.setItem(KEY,JSON.stringify(state))}
+function day(){return state.days[date]||(state.days[date]={meals:[]})}
+function fmt(n){return Math.round(n*10)/10}
+function totals(person){let t={k:0,p:0,c:0,f:0};day().meals.forEach(m=>{let r=state.recipes.find(x=>x.id===m.recipeId);if(!r)return;let mult=Number(m[person]||0);let q=recipeNutrition(r);Object.keys(t).forEach(k=>t[k]+=q[k]*mult)});return t}
+function recipeNutrition(r){let t={k:0,p:0,c:0,f:0};(r.ingredients||[]).forEach(i=>{let g=Number(i.grams)||0,fac=g/100;t.k+=fac*(+i.k||0);t.p+=fac*(+i.p||0);t.c+=fac*(+i.c||0);t.f+=fac*(+i.f||0)});let s=Math.max(1,+r.servings||1);Object.keys(t).forEach(k=>t[k]/=s);return t}
+function updateTotals(){let a=totals('max'),b=totals('j'),ga=state.goals.max,gb=state.goals.j;
+$('maxKcal').textContent=fmt(a.k)+' / '+ga.k;$('jKcal').textContent=fmt(b.k)+' / '+gb.k;
+$('maxRemain').textContent=(ga.k-a.k>=0?'Noch ':'Über Ziel: ')+fmt(Math.abs(ga.k-a.k))+' kcal';
+$('jRemain').textContent=(gb.k-b.k>=0?'Noch ':'Über Ziel: ')+fmt(Math.abs(gb.k-b.k))+' kcal';
+$('maxP').textContent=fmt(a.p)+' / '+ga.p+' g';$('maxF').textContent=fmt(a.f)+' / '+ga.f+' g';$('jP').textContent=fmt(b.p)+' / '+gb.p+' g';$('jF').textContent=fmt(b.f)+' / '+gb.f+' g'}
+function renderPlan(){let slots=$('mealSlots');slots.innerHTML='';day().meals.forEach((m,idx)=>{let r=state.recipes.find(x=>x.id===m.recipeId),box=document.createElement('div');box.className='meal';let opts='<option value="">Gericht auswählen …</option>'+state.recipes.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' · '+x.category+'</option>').join('');
+box.innerHTML='<div class="row"><span class="mealname">'+esc(m.slot)+'</span><button class="ghost" data-remove="'+idx+'">Entfernen</button></div><select data-recipe="'+idx+'">'+opts+'</select><div class="two"><div class="field"><label>Deine Portionen</label><input type="number" min="0" step=".25" value="'+(m.max??1)+'" data-person="max" data-index="'+idx+'"></div><div class="field"><label>Jessis Portionen</label><input type="number" min="0" step=".25" value="'+(m.j??1)+'" data-person="j" data-index="'+idx+'"></div></div><small>'+(r?fmt(recipeNutrition(r).k)+' kcal pro Rezeptportion · '+fmt(recipeNutrition(r).p)+' g Protein':'Noch kein Rezept ausgewählt')+'</small>';
+slots.append(box);let sel=box.querySelector('select');sel.value=m.recipeId||'';sel.onchange=()=>{m.recipeId=sel.value;save();renderPlan()};box.querySelector('[data-remove]').onclick=()=>{day().meals.splice(idx,1);save();renderPlan()};box.querySelectorAll('input').forEach(inp=>inp.onchange=()=>{m[inp.dataset.person]=Math.max(0,+inp.value||0);save();updateTotals()})});updateTotals()}
+function addMeal(slot){day().meals.push({slot,recipeId:'',max:1,j:1});save();renderPlan()}
+function renderRecipes(){let q=$('search').value.toLowerCase(),cat=$('filter').value,tag=$('tagFilter').value;let list=state.recipes.filter(r=>(!cat||r.category===cat)&&(!tag||r.tags?.includes(tag))&&(!q||(r.name+' '+(r.tags||[]).join(' ')+' '+(r.ingredients||[]).map(i=>i.name).join(' ')).toLowerCase().includes(q)));$('recipeCount').textContent=state.recipes.length+' Rezepte · '+list.length+' angezeigt';$('recipeList').innerHTML='';list.forEach(r=>{let n=recipeNutrition(r),el=document.createElement('div');el.className='recipe';el.innerHTML='<div class="row"><div><h3>'+esc(r.name)+'</h3><small>'+esc(r.category)+' · '+(r.time||'?')+' Min. · '+(r.mealprep?'Meal Prep':'')+'</small></div><button class="ghost" data-add="'+r.id+'">+ Planen</button></div><div class="chips"><span class="chip">'+fmt(n.k)+' kcal</span><span class="chip">'+fmt(n.p)+' g Protein</span><span class="chip">'+fmt(n.c)+' g KH</span><span class="chip">'+fmt(n.f)+' g Fett</span></div><div class="actions"><button class="ghost" data-edit="'+r.id+'">Bearbeiten</button><button class="ghost" data-del="'+r.id+'">Löschen</button></div>';el.querySelector('[data-add]').onclick=()=>{document.querySelector('[data-tab=plan]').click();addMeal(r.category)};el.querySelector('[data-edit]').onclick=()=>openEditor(r);el.querySelector('[data-del]').onclick=()=>{if(confirm('Rezept löschen?')){state.recipes=state.recipes.filter(x=>x.id!==r.id);save();renderRecipes()}};$('recipeList').append(el)})}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function addIngredient(i={name:'',grams:0,k:0,p:0,c:0,f:0}){let el=document.createElement('div');el.className='recipe';el.innerHTML='<div class="field"><label>Zutat</label><input data-k="name" placeholder="z. B. Haferflocken" value="'+esc(i.name)+'"></div><div class="two">'+[['grams','Menge (g)'],['k','kcal / 100 g'],['p','Protein / 100 g'],['c','Kohlenhydrate / 100 g'],['f','Fett / 100 g']].map(([k,l])=>'<div class="field"><label>'+l+'</label><input type="number" min="0" step=".1" data-k="'+k+'" value="'+(i[k]??0)+'"></div>').join('')+'</div><button class="ghost">Zutat entfernen</button>';el.querySelector('button').onclick=()=>{el.remove();calcEditor()};el.querySelectorAll('input').forEach(x=>x.oninput=calcEditor);$('ingredients').append(el)}
+function getIngredients(){return [...$('ingredients').children].map(el=>{let o={};el.querySelectorAll('input').forEach(x=>o[x.dataset.k]=x.dataset.k==='name'?x.value:+x.value||0);return o})}
+function calcEditor(){let r={ingredients:getIngredients(),servings:+$('rServings').value||1},n=recipeNutrition(r);$('recipeCalc').textContent='Gesamtes Rezept: '+fmt(n.k*(+r.servings||1))+' kcal · pro Portion: '+fmt(n.k)+' kcal | Protein '+fmt(n.p)+' g | KH '+fmt(n.c)+' g | Fett '+fmt(n.f)+' g'}
+function openEditor(r){editId=r?.id||null;$('editorTitle').textContent=r?'Rezept bearbeiten':'Rezept anlegen';$('rName').value=r?.name||'';$('rCategory').value=r?.category||'Abendessen';$('rServings').value=r?.servings||2;$('rTime').value=r?.time||25;$('rMealprep').value=r?.mealprep?'yes':'no';$('rTags').value=(r?.tags||[]).join(', ');$('rNotes').value=r?.notes||'';$('ingredients').innerHTML='';(r?.ingredients||[]).forEach(addIngredient);if(!r)addIngredient();$('editor').classList.remove('hidden');calcEditor();$('editor').scrollIntoView({behavior:'smooth',block:'start'})}
+$('newRecipe').onclick=()=>openEditor();$('addIngredient').onclick=()=>{addIngredient();calcEditor()};$('cancelEdit').onclick=()=>$('editor').classList.add('hidden');
+$('saveRecipe').onclick=()=>{let name=$('rName').value.trim(),ingredients=getIngredients();if(!name||!ingredients.length||ingredients.some(i=>!i.name||i.grams<=0)){alert('Bitte Rezeptname und für jede Zutat Name sowie Menge eintragen.');return}let r={id:editId||('r'+Date.now()),name,category:$('rCategory').value,servings:Math.max(1,+$('rServings').value||1),time:+$('rTime').value||0,mealprep:$('rMealprep').value==='yes',tags:$('rTags').value.toLowerCase().split(',').map(x=>x.trim()).filter(Boolean),notes:$('rNotes').value,ingredients};let idx=state.recipes.findIndex(x=>x.id===r.id);if(idx>=0)state.recipes[idx]=r;else state.recipes.push(r);save();$('editor').classList.add('hidden');renderRecipes()};
+function renderSettings(){[['goalMaxK','max','k'],['goalMaxP','max','p'],['goalMaxF','max','f'],['goalJK','j','k'],['goalJP','j','p'],['goalJF','j','f']].forEach(([id,p,k])=>$(id).value=state.goals[p][k])}
+$('saveGoals').onclick=()=>{state.goals.max={k:+$('goalMaxK').value,p:+$('goalMaxP').value,f:+$('goalMaxF').value};state.goals.j={k:+$('goalJK').value,p:+$('goalJP').value,f:+$('goalJF').value};save();renderPlan();alert('Ziele gespeichert.')};
+function start(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['plan','recipes','shop','settings'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='recipes')renderRecipes();if(b.dataset.tab==='settings')renderSettings()});$('date').value=date;$('date').onchange=e=>{date=e.target.value;renderPlan()};$('clearDay').onclick=()=>{if(confirm('Alle Mahlzeiten dieses Tages entfernen?')){state.days[date]={meals:[]};save();renderPlan()}};$('addSnack').onclick=()=>addMeal('Snack');$('search').oninput=renderRecipes;$('filter').onchange=$('tagFilter').onchange=renderRecipes;$('prevWeek').onclick=()=>{weekOffset--;renderShop()};$('nextWeek').onclick=()=>{weekOffset++;renderShop()};$('copyShop').onclick=()=>{let t=$('shoppingList').innerText;navigator.clipboard?.writeText(t)};$('backup').onclick=$('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='ernaehrungsplaner-backup.json';a.click();URL.revokeObjectURL(u)};$('import').onchange=async e=>{try{state=JSON.parse(await e.target.files[0].text());save();location.reload()}catch{alert('Backup konnte nicht gelesen werden.')}};renderPlan();renderRecipes();renderSettings();renderShop()}
+function monday(s){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function renderShop(){let d=monday(date);d.setDate(d.getDate()+weekOffset*7);$('weekLabel').textContent=d.toLocaleDateString('de-DE',{day:'2-digit',month:'short'});$('shoppingList').innerHTML='<p class="sub">Sobald Wochenplanung und Zutatenaggregation aktiviert sind, erscheinen hier eure zusammengefassten Mengen.</p>'}
+start();
+</script></body></html>
