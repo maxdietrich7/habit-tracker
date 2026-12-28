@@ -54,13 +54,15 @@ footer{position:fixed;bottom:0;left:0;right:0;text-align:center;padding:9px;back
 <div class="field"><label>Zutaten & Nährwerte – pro 100 g (kcal, Protein, Kohlenhydrate, Fett)</label><small>Jede Zutat separat erfassen. Werte möglichst von Verpackung oder einer verlässlichen Lebensmitteldatenbank übernehmen.</small></div>
 <div id="ingredients"></div><button class="secondary" id="addIngredient">+ Zutat hinzufügen</button>
 <div class="two"><div class="field"><label>Meal Prep</label><select id="rMealprep"><option value="no">Nein</option><option value="yes">Ja</option></select></div><div class="field"><label>Tags / Hinweise</label><input id="rTags" placeholder="schnell, vegetarisch …"></div></div>
+<div class="field"><label>Rezept importieren (Text oder URL)</label><textarea id="rImport" rows="3" placeholder="Rezepttext hier einfügen oder URL eintragen …"></textarea><div class="actions"><button type="button" class="secondary" id="parseImport">Zutaten übernehmen</button></div><small>Importierte Mengen werden erkannt, Nährwerte müssen anhand verlässlicher Daten/Verpackungen ergänzt werden. URL-Import hängt davon ab, ob die Website den Zugriff erlaubt.</small></div>
 <div class="field"><label>Zubereitung / Notizen</label><textarea id="rNotes" rows="3"></textarea></div>
 <div id="recipeCalc" class="ok">Nährwerte erscheinen nach Eingabe der Zutaten.</div>
 <div class="actions"><button class="primary" id="saveRecipe">Rezept speichern</button><button class="secondary" id="cancelEdit">Abbrechen</button></div>
 </div>
 </section>
-<section id="shop" class="hidden"><div class="card"><h2>Einkaufsliste</h2><p class="sub">Die Liste wird aus den geplanten Mahlzeiten der gewählten Woche zusammengeführt.</p><div class="row"><button class="ghost" id="prevWeek">‹ Woche</button><b id="weekLabel"></b><button class="ghost" id="nextWeek">Woche ›</button></div><div id="shoppingList" style="margin-top:12px"></div><div class="actions"><button class="secondary" id="copyShop">Liste kopieren</button></div><p class="notice">Die automatische Zutatenaggregation wird in der nächsten Ausbaustufe ergänzt. Aktuell zeigt diese Ansicht den vorgesehenen Platz für die Wochenliste.</p></div></section>
+<section id="shop" class="hidden"><div class="card"><h2>Einkaufsliste</h2><p class="sub">Die Liste wird aus den geplanten Mahlzeiten der gewählten Woche zusammengeführt.</p><div class="row"><button class="ghost" id="prevWeek">‹ Woche</button><b id="weekLabel"></b><button class="ghost" id="nextWeek">Woche ›</button></div><p class="sub">Alle geplanten Portionen von Montag bis Sonntag werden berücksichtigt.</p><div id="shoppingList" style="margin-top:12px"></div><div class="actions"><button class="secondary" id="copyShop">Liste kopieren</button></div><p class="notice">Mengen sind die Summe der Zutaten für die geplanten Portionen. Bitte Packungsgrößen und Vorräte selbst abgleichen. Bring-Export ist derzeit als Kopierliste vorgesehen.</p></div></section>
 <section id="settings" class="hidden"><div class="card"><h2>Individuelle Tagesziele</h2><div class="two"><div><h3>Max</h3><div class="field"><label>Kalorien</label><input id="goalMaxK" type="number"></div><div class="field"><label>Protein (g)</label><input id="goalMaxP" type="number"></div><div class="field"><label>Fett (g)</label><input id="goalMaxF" type="number"></div></div><div><h3>Jessi</h3><div class="field"><label>Kalorien</label><input id="goalJK" type="number"></div><div class="field"><label>Protein (g)</label><input id="goalJP" type="number"></div><div class="field"><label>Fett (g)</label><input id="goalJF" type="number"></div></div></div><button class="primary" id="saveGoals">Ziele speichern</button></div>
+<div class="card"><h2>Ernährungsregeln</h2><p class="sub">Gemeinsame Rezeptbibliothek: keine Erdnüsse, keine Cashews oder anderen Nüsse für Jessi. Außerdem kein Koriander und keine Aubergine. Bei Fertigprodukten Zutatenliste und Spurenhinweise immer selbst prüfen.</p></div>
 <div class="card"><h2>Daten sichern</h2><p class="sub">Dieser erste Prototyp speichert Daten lokal in diesem Browser. Noch keine Synchronisierung zwischen zwei Geräten.</p><div class="actions"><button class="secondary" id="export">Backup exportieren</button><label class="secondary" style="padding:10px 12px;border-radius:11px">Backup importieren<input id="import" type="file" accept="application/json" style="display:block;margin-top:6px"></label></div></div></section>
 </main><footer>Ernährungsplaner · Prototyp 0.1 · lokale Speicherung</footer>
 <script>
@@ -96,6 +98,50 @@ function renderSettings(){[['goalMaxK','max','k'],['goalMaxP','max','p'],['goalM
 $('saveGoals').onclick=()=>{state.goals.max={k:+$('goalMaxK').value,p:+$('goalMaxP').value,f:+$('goalMaxF').value};state.goals.j={k:+$('goalJK').value,p:+$('goalJP').value,f:+$('goalJF').value};save();renderPlan();alert('Ziele gespeichert.')};
 function start(){document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));['plan','recipes','shop','settings'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab==='recipes')renderRecipes();if(b.dataset.tab==='settings')renderSettings()});$('date').value=date;$('date').onchange=e=>{date=e.target.value;renderPlan()};$('clearDay').onclick=()=>{if(confirm('Alle Mahlzeiten dieses Tages entfernen?')){state.days[date]={meals:[]};save();renderPlan()}};$('addSnack').onclick=()=>addMeal('Snack');$('search').oninput=renderRecipes;$('filter').onchange=$('tagFilter').onchange=renderRecipes;$('prevWeek').onclick=()=>{weekOffset--;renderShop()};$('nextWeek').onclick=()=>{weekOffset++;renderShop()};$('copyShop').onclick=()=>{let t=$('shoppingList').innerText;navigator.clipboard?.writeText(t)};$('backup').onclick=$('export').onclick=()=>{let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));a.href=u;a.download='ernaehrungsplaner-backup.json';a.click();URL.revokeObjectURL(u)};$('import').onchange=async e=>{try{state=JSON.parse(await e.target.files[0].text());save();location.reload()}catch{alert('Backup konnte nicht gelesen werden.')}};renderPlan();renderRecipes();renderSettings();renderShop()}
 function monday(s){let d=new Date(s+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
-function renderShop(){let d=monday(date);d.setDate(d.getDate()+weekOffset*7);$('weekLabel').textContent=d.toLocaleDateString('de-DE',{day:'2-digit',month:'short'});$('shoppingList').innerHTML='<p class="sub">Sobald Wochenplanung und Zutatenaggregation aktiviert sind, erscheinen hier eure zusammengefassten Mengen.</p>'}
+function renderShop(){
+ let d=monday(date);d.setDate(d.getDate()+weekOffset*7);let end=new Date(d);end.setDate(end.getDate()+6);
+ $('weekLabel').textContent=d.toLocaleDateString('de-DE',{day:'2-digit',month:'short'})+' – '+end.toLocaleDateString('de-DE',{day:'2-digit',month:'short'});
+ let sums=new Map(),used=0;
+ for(let n=0;n<7;n++){let x=new Date(d);x.setDate(d.getDate()+n);let key=x.toLocaleDateString('en-CA');let dayPlan=state.days[key];if(!dayPlan)continue;
+  (dayPlan.meals||[]).forEach(m=>{let r=state.recipes.find(z=>z.id===m.recipeId);if(!r)return;let mult=(+m.max||0)+(+m.j||0);if(mult<=0)return;used++;
+   (r.ingredients||[]).forEach(i=>{let nm=(i.name||'').trim();if(!nm)return;let k=nm.toLowerCase();let old=sums.get(k)||{name:nm,grams:0};old.grams+=(+i.grams||0)*mult;sums.set(k,old)});
+  });
+ }
+ let items=[...sums.values()].sort((a,b)=>a.name.localeCompare(b.name,'de'));
+ $('shoppingList').innerHTML=items.length?'<p class="sub">'+items.length+' Zutaten · aus '+used+' geplanten Mahlzeiten</p>'+items.map((i,n)=>'<div class="listrow"><input type="checkbox" id="shop'+n+'"><label for="shop'+n+'" style="flex:1;margin:0;color:var(--ink)">'+esc(i.name)+'</label><b>'+fmt(i.grams)+' g</b></div>').join(''):'<p class="sub">Für diese Woche sind noch keine Mahlzeiten geplant.</p>';
+}
+function safetyWarnings(r){
+ const words=(r.ingredients||[]).map(i=>i.name.toLowerCase()).join(' ');
+ const flags=[];
+ if(/erdnuss|peanut|cashew|cashewnuss|mandel|haselnuss|walnuss|pistaz|pecan|paranuss|macadamia|pinienkern|nuss/.test(words))flags.push('Nuss-/Erdnuss-Zutat erkannt');
+ if(/koriander|cilantro/.test(words))flags.push('Koriander erkannt');
+ if(/aubergine|melanzani/.test(words))flags.push('Aubergine erkannt');
+ return flags;
+}
+function importRecipeText(raw){
+ let text=raw.trim(); if(!text)return;
+ let lines=text.split(/\n|•|;/).map(x=>x.trim()).filter(Boolean);
+ let parsed=[];
+ for(let line of lines){
+  let m=line.match(/^(\d+(?:[.,]\d+)?)\s*(g|gramm|kg|ml|l|el|esslöffel|tl|teelöffel|stück|stk)\s+(.+)$/i);
+  if(!m)continue;
+  let amount=Number(m[1].replace(',','.')),unit=m[2].toLowerCase(),name=m[3].replace(/^[-*]\s*/,'').trim();
+  if(unit==='kg')amount*=1000;else if(unit==='l')amount*=1000;else if(unit==='el'||unit==='esslöffel')amount*=15;else if(unit==='tl'||unit==='teelöffel')amount*=5;else if(unit==='stück'||unit==='stk')amount*=100;
+  parsed.push({name,grams:amount,k:0,p:0,c:0,f:0});
+ }
+ if(parsed.length){$('ingredients').innerHTML='';parsed.forEach(addIngredient);calcEditor();alert(parsed.length+' Zutaten erkannt. Bitte Mengen und Nährwerte prüfen/ergänzen.');}
+ else alert('Keine eindeutigen Mengen erkannt. Bitte Zutaten einzeln im Format „150 g Haferflocken“ einfügen.');
+}
+$('parseImport').onclick=()=>importRecipeText($('rImport').value);
+const originalSaveRecipe=$('saveRecipe').onclick;
+$('saveRecipe').onclick=()=>{
+ let ingredients=getIngredients(),r={ingredients};
+ let warnings=safetyWarnings(r);
+ if(warnings.length&&!confirm('Achtung: '+warnings.join(', ')+'. Das Rezept widerspricht euren Ernährungsregeln. Trotzdem speichern?'))return;
+ originalSaveRecipe();
+};
+const originalAddMeal=addMeal;
+addMeal=function(slot){originalAddMeal(slot);};
+
 start();
 </script></body></html>
